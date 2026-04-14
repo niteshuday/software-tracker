@@ -167,6 +167,170 @@ async function fetchVSCodeVersions() {
     }
 }
 
+const customSoftwareFetchers = {
+    'Git': {
+        url: 'https://git-scm.com/download/win',
+        regex: /Current stable release:\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://git-scm.com/download/win' }
+        ]
+    },
+    '7-Zip': {
+        url: 'https://www.7-zip.org/',
+        regex: /Download 7-Zip\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.7-zip.org/' }
+        ]
+    },
+    'VLC Media Player': {
+        url: 'https://www.videolan.org/vlc/download-windows.html',
+        regex: /Latest.*?version.*?([\d.]+)/is,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://get.videolan.org/vlc/' }
+        ]
+    },
+    'GIMP': {
+        url: 'https://www.gimp.org/downloads/',
+        regex: /Download GIMP\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.gimp.org/downloads/' }
+        ]
+    },
+    'Blender': {
+        url: 'https://www.blender.org/download/',
+        regex: /Latest.*?release.*?([\d.]+)/is,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.blender.org/download/' }
+        ]
+    },
+    'Audacity': {
+        url: 'https://www.audacityteam.org/download/windows/',
+        regex: /Current stable version.*?([\d.]+)/is,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.audacityteam.org/download/windows/' }
+        ]
+    },
+    'OBS Studio': {
+        url: 'https://obsproject.com/download',
+        regex: /OBS Studio\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://obsproject.com/download' }
+        ]
+    },
+    'LibreOffice': {
+        url: 'https://www.libreoffice.org/download/download/',
+        regex: /LibreOffice\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.libreoffice.org/download/download/' }
+        ]
+    },
+    'Inkscape': {
+        url: 'https://inkscape.org/release/',
+        regex: /Inkscape\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://inkscape.org/release/' }
+        ]
+    },
+    'Firefox': {
+        url: 'https://product-details.mozilla.org/1.0/firefox_versions.json',
+        parser: async (text) => {
+            const data = JSON.parse(text);
+            return data.LATEST_FIREFOX_VERSION;
+        },
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.mozilla.org/firefox/new/' }
+        ]
+    },
+    'HandBrake': {
+        url: 'https://handbrake.fr/',
+        regex: /Latest Release:\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://handbrake.fr/downloads.php' }
+        ]
+    },
+    'Docker Desktop': {
+        url: 'https://www.docker.com/products/docker-desktop',
+        regex: /Docker Desktop\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.docker.com/products/docker-desktop' }
+        ]
+    },
+    'Postman': {
+        url: 'https://www.postman.com/downloads/',
+        regex: /Postman\s*Version\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.postman.com/downloads/' }
+        ]
+    },
+    'WinRAR': {
+        url: 'https://www.win-rar.com/download.html',
+        regex: /WinRAR\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.winrar.com/download.html' }
+        ]
+    },
+    'Notepad++': {
+        url: 'https://notepad-plus-plus.org/downloads/',
+        regex: /Download Notepad\+\+\s*v?([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://notepad-plus-plus.org/downloads/' }
+        ]
+    },
+    'Brave Browser': {
+        url: 'https://brave.com/download/',
+        regex: /Brave browser\s*([\d.]+)/i,
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://brave.com/download/' }
+        ]
+    },
+    'Google Chrome': {
+        url: 'https://omahaproxy.appspot.com/all.json',
+        parser: async (text) => {
+            const data = JSON.parse(text);
+            const winEntry = data.find(entry => entry.os === 'win' || entry.os === 'win64');
+            return winEntry?.versions?.find(v => v.channel === 'stable')?.current || null;
+        },
+        downloads: [
+            { name: 'Windows 64-bit', url: 'https://www.google.com/chrome/' }
+        ]
+    }
+};
+
+async function fetchCustomSoftwareVersion(softwareName) {
+    const fetcher = customSoftwareFetchers[softwareName];
+    if (!fetcher) {
+        return [];
+    }
+
+    try {
+        const response = await fetch(fetcher.url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' } });
+        const text = await response.text();
+        let version;
+
+        if (fetcher.parser) {
+            version = await fetcher.parser(text);
+        } else if (fetcher.regex) {
+            const match = text.match(fetcher.regex);
+            version = match ? match[1] : null;
+        }
+
+        if (!version) {
+            console.warn(`⚠️ Could not detect version for ${softwareName}`);
+            return [];
+        }
+
+        return [{
+            version,
+            date: 'Latest',
+            downloads: fetcher.downloads || [],
+            html_url: fetcher.url
+        }];
+    } catch (error) {
+        console.error(`❌ Error fetching ${softwareName} version:`, error);
+        return [];
+    }
+}
+
 // Main update function
 async function updateAllVersions() {
     console.log('\n🔄 Starting version update process...');
@@ -228,12 +392,37 @@ async function updateAllVersions() {
     ];
 
     for (const software of otherSoftware) {
-        if (!cache[software.name]) {
-            cache[software.name] = {
-                ...software,
-                versions: [],
-                lastUpdated: new Date().toISOString()
-            };
+        try {
+            const versions = await fetchCustomSoftwareVersion(software.name);
+            const oldVersions = cache[software.name]?.versions || [];
+
+            if (versions.length && JSON.stringify(versions) !== JSON.stringify(oldVersions)) {
+                cache[software.name] = {
+                    ...software,
+                    source: software.source,
+                    versions,
+                    lastUpdated: new Date().toISOString()
+                };
+                updatedCount++;
+                updateTracker(software.name, true);
+                console.log(`✅ ${software.name} - Updated (${versions.length} versions)`);
+            } else if (!cache[software.name]) {
+                cache[software.name] = {
+                    ...software,
+                    versions,
+                    lastUpdated: new Date().toISOString()
+                };
+            }
+        } catch (error) {
+            console.error(`❌ ${software.name} - Failed to fetch versions:`, error.message);
+            if (!cache[software.name]) {
+                cache[software.name] = {
+                    ...software,
+                    versions: [],
+                    lastUpdated: new Date().toISOString()
+                };
+            }
+            updateTracker(software.name, false);
         }
     }
 
