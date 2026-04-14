@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Software Version Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .software-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .software-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .software-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .software-card h3 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.3rem;
+        }
+
+        .software-card .repo {
+            color: #667eea;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            word-break: break-all;
+        }
+
+        .software-card .latest-version {
+            background: #f0f0f0;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 1.2rem;
+            padding: 40px;
+        }
+
+        .error {
+            background: #ff6b6b;
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .no-results {
+            background: white;
+            text-align: center;
+            padding: 40px;
+            border-radius: 12px;
+            color: #666;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close-btn {
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close-btn:hover {
+            color: #000;
+        }
+
+        .modal h2 {
+            color: #333;
+            margin-bottom: 20px;
+            margin-top: 20px;
+            clear: both;
+        }
+
+        .version-item {
+            background: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .version-item h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+
+        .version-item .release-date {
+            color: #999;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .version-item .downloads {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .download-link {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: background 0.3s ease;
+            word-break: break-word;
+        }
+
+        .download-link:hover {
+            background: #764ba2;
+        }
+
+        .download-link.browser {
+            background: #48bb78;
+        }
+
+        .download-link.browser:hover {
+            background: #38a169;
+        }
+
+        .stats {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            font-size: 1rem;
+        }
+
+        .server-status {
+            text-align: center;
+            color: white;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+        }
+
+        #statusIndicator {
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .software-list {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 20% auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📦 Software Version Tracker</h1>
+            <p>Find latest versions from official sources using their APIs</p>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="Search software (e.g., Visual Studio Code, Python, Node.js)...">
+        </div>
+
+        <div class="stats">
+            <span id="softwareCount">Loading...</span>
+        </div>
+
+        <div id="serverStatus" class="server-status">
+            <span id="statusIndicator">🔴 Connecting...</span>
+        </div>
+
+        <div id="errorContainer"></div>
+        <div id="loadingContainer" class="loading">Loading software data from server...</div>
+        <div class="software-list" id="softwareList"></div>
+    </div>
+
+    <!-- Version Details Modal -->
+    <div id="versionModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2 id="modalTitle"></h2>
+            <div id="versionsContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_BASE_URL = 'http://localhost:5000/api';
+        const REFRESH_INTERVAL = 30 * 60 * 1000; // Check server cache every 30 minutes
+
+        let allSoftware = [];
+        let filteredSoftware = [];
+        let softwareVersions = {};
+        let serverReady = false;
+
+        const modal = document.getElementById('versionModal');
+        const closeBtn = document.querySelector('.close-btn');
+        const searchInput = document.getElementById('searchInput');
+        const softwareList = document.getElementById('softwareList');
+        const loadingContainer = document.getElementById('loadingContainer');
+        const errorContainer = document.getElementById('errorContainer');
+        const statusIndicator = document.getElementById('statusIndicator');
+
+        // Close modal
+        closeBtn.onclick = () => modal.style.display = 'none';
+        window.onclick = (event) => {
+            if (event.target === modal) modal.style.display = 'none';
+        };
+
+        // Search functionality
+        searchInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            filteredSoftware = allSoftware.filter(soft =>
+                soft.name.toLowerCase().includes(searchTerm)
+            );
+            renderSoftwareList();
+        });
+
+        // Check server connection
+        async function checkServerConnection() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    statusIndicator.textContent = '🟢 Connected to Server';
+                    serverReady = true;
+                    return true;
+                }
+            } catch (error) {
+                statusIndicator.textContent = '🔴 Server Offline - Using Cached Data';
+                console.warn('Server connection failed:', error);
+            }
+            return false;
+        }
+
+        // Fetch all versions from server
+        async function fetchVersionsFromServer() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/versions`);
+                if (!response.ok) throw new Error('Failed to fetch from server');
+                
+                const result = await response.json();
+                if (result.success && result.data) {
+                    // Convert server data to app format
+                    const cache = result.data;
+                    allSoftware = Object.values(cache).map(s => ({
+                        name: s.name,
+                        url: s.url
+                    }));
+                    
+                    softwareVersions = {};
+                    Object.values(cache).forEach(software => {
+                        softwareVersions[software.name] = software.versions || [];
+                    });
+
+                    filteredSoftware = [...allSoftware];
+                    loadingContainer.style.display = 'none';
+                    renderSoftwareList();
+                    updateStats();
+                    
+                    return true;
+                }
+            } catch (error) {
+                console.error('Error fetching from server:', error);
+                errorContainer.innerHTML = `
+                    <div class="error">
+                        ⚠️ Unable to connect to server. Make sure server is running on port 5000.
+                        <br><small>Run: npm install && npm start</small>
+                    </div>
+                `;
+                return false;
+            }
+        }
+
+        // Initialize app
+        async function initializeApp() {
+            console.log('🎯 Initializing app...');
+            loadingContainer.style.display = 'block';
+            
+            // Check server connection
+            const isConnected = await checkServerConnection();
+            
+            if (isConnected) {
+                console.log('✅ Server connected - fetching versions...');
+                await fetchVersionsFromServer();
+            } else {
+                console.log('❌ Server not available');
+                loadingContainer.innerHTML = `
+                    <div style="color: white; padding: 20px;">
+                        <h3>📡 Server Not Running</h3>
+                        <p>To use this application, please start the server:</p>
+                        <pre style="background: #333; padding: 10px; border-radius: 5px; text-align: left;">
+npm install
+npm start</pre>
+                        <p style="font-size: 0.9rem;">Server will start on port 5000</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Get server stats
+        async function getServerStats() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/stats`);
+                if (response.ok) {
+                    const result = await response.json();
+                    return result.stats;
+                }
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+            }
+            return null;
+        }
+
+        function renderSoftwareList() {
+            softwareList.innerHTML = '';
+
+            if (filteredSoftware.length === 0) {
+                softwareList.innerHTML = '<div class="no-results">No software found. Try a different search.</div>';
+                return;
+            }
+
+            filteredSoftware.forEach(software => {
+                const versions = softwareVersions[software.name] || [];
+                const latestVersion = versions.length > 0 ? versions[0].version : 'Available';
+
+                const card = document.createElement('div');
+                card.className = 'software-card';
+                card.innerHTML = `
+                    <h3>${software.name}</h3>
+                    <div class="repo">${software.url}</div>
+                    <div class="latest-version">Latest: ${latestVersion}</div>
+                `;
+
+                card.onclick = () => showVersionDetails(software, versions);
+                softwareList.appendChild(card);
+            });
+        }
+
+        function showVersionDetails(software, versions) {
+            document.getElementById('modalTitle').textContent = `${software.name} - Available Versions`;
+
+            const versionsContainer = document.getElementById('versionsContainer');
+            versionsContainer.innerHTML = '';
+
+            if (versions.length === 0) {
+                versionsContainer.innerHTML = `
+                    <p>Download from official website:</p>
+                    <a href="${software.url}" class="download-link browser" target="_blank">
+                        🌐 Visit Official Website
+                    </a>
+                `;
+                modal.style.display = 'block';
+                return;
+            }
+
+            versions.forEach(version => {
+                const versionDiv = document.createElement('div');
+                versionDiv.className = 'version-item';
+
+                let downloadsHtml = `
+                    <a href="${version.html_url}" class="download-link browser" target="_blank">
+                        📄 Official Download Page
+                    </a>
+                `;
+
+                if (version.downloads && version.downloads.length > 0) {
+                    version.downloads.forEach(download => {
+                        downloadsHtml += `
+                            <a href="${download.url}" class="download-link" target="_blank">
+                                ⬇️ ${download.name}
+                            </a>
+                        `;
+                    });
+                }
+
+                versionDiv.innerHTML = `
+                    <h4>${version.version}</h4>
+                    <div class="release-date">Source: ${version.date}</div>
+                    <div class="downloads">${downloadsHtml}</div>
+                `;
+
+                versionsContainer.appendChild(versionDiv);
+            });
+
+            modal.style.display = 'block';
+        }
+
+        async function updateStats() {
+            const stats = await getServerStats();
+            const totalSoftware = Object.keys(softwareVersions).length;
+            const totalVersions = Object.values(softwareVersions).reduce((sum, arr) => sum + arr.length, 0);
+            
+            let statsText = `${totalSoftware} software • ${totalVersions} versions available`;
+            
+            if (stats && stats.lastUpdate) {
+                const lastUpdate = new Date(stats.lastUpdate).toLocaleString();
+                statsText += ` | Server Updated: ${lastUpdate}`;
+            }
+            
+            document.getElementById('softwareCount').textContent = statsText;
+        }
+
+        // Periodic refresh from server cache
+        function startPeriodicRefresh() {
+            setInterval(async () => {
+                console.log('🔄 Periodic refresh - checking server cache...');
+                await fetchVersionsFromServer();
+            }, REFRESH_INTERVAL);
+        }
+
+        // Initialize app on page load
+        window.addEventListener('load', () => {
+            initializeApp();
+            startPeriodicRefresh();
+        });
+
+        // Manual refresh button (can be added to UI)
+        window.manualRefresh = async function() {
+            console.log('🔄 Manual refresh triggered');
+            loadingContainer.style.display = 'block';
+            await fetchVersionsFromServer();
+        };
+    </script>
+</body>
+</html>

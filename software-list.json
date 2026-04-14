@@ -1,0 +1,57 @@
+{
+  "description": "Additional software to add with official sources (NO GitHub)",
+  "notes": [
+    "Each software should have: name, url (official download page), and source",
+    "source values: 'python', 'nodejs', 'vscode' (have API fetchers), or 'website' (no auto-fetch)",
+    "For 'website' source, versions won't be auto-fetched unless you add a custom fetcher",
+    "Only use official APIs and documentation",
+    "No GitHub dependency - all versions from official sources only"
+  ],
+  "supported_apis": {
+    "python": {
+      "description": "Fetches from python.org FTP directory listing",
+      "example": { "name": "Python", "url": "https://www.python.org/downloads/", "source": "python" }
+    },
+    "nodejs": {
+      "description": "Fetches from nodejs.org official release API (dist/index.json)",
+      "example": { "name": "Node.js", "url": "https://nodejs.org/en/download/", "source": "nodejs" }
+    },
+    "vscode": {
+      "description": "Fetches from VS Code's official update API",
+      "example": { "name": "Visual Studio Code", "url": "https://code.visualstudio.com/download", "source": "vscode" }
+    },
+    "website": {
+      "description": "Links to official website (manual version tracking)",
+      "example": { "name": "Software Name", "url": "https://official-site.com/download", "source": "website" }
+    }
+  },
+  "popular_software": [
+    { "name": "Python", "url": "https://www.python.org/downloads/", "source": "python" },
+    { "name": "Node.js", "url": "https://nodejs.org/en/download/", "source": "nodejs" },
+    { "name": "Visual Studio Code", "url": "https://code.visualstudio.com/download", "source": "vscode" },
+    { "name": "Git", "url": "https://git-scm.com/download/", "source": "website" },
+    { "name": "7-Zip", "url": "https://www.7-zip.org/", "source": "website" },
+    { "name": "VLC Media Player", "url": "https://www.videolan.org/vlc/", "source": "website" },
+    { "name": "GIMP", "url": "https://www.gimp.org/downloads/", "source": "website" },
+    { "name": "Blender", "url": "https://www.blender.org/download/", "source": "website" },
+    { "name": "Audacity", "url": "https://www.audacityteam.org/download/", "source": "website" },
+    { "name": "OBS Studio", "url": "https://obsproject.com/download", "source": "website" },
+    { "name": "LibreOffice", "url": "https://www.libreoffice.org/download/", "source": "website" },
+    { "name": "Inkscape", "url": "https://inkscape.org/release/", "source": "website" },
+    { "name": "Firefox", "url": "https://www.mozilla.org/firefox/new/", "source": "website" },
+    { "name": "HandBrake", "url": "https://handbrake.fr/downloads.php", "source": "website" },
+    { "name": "Docker Desktop", "url": "https://www.docker.com/products/docker-desktop", "source": "website" },
+    { "name": "Postman", "url": "https://www.postman.com/downloads/", "source": "website" },
+    { "name": "WinRAR", "url": "https://www.winrar.com/download.php", "source": "website" },
+    { "name": "Notepad++", "url": "https://notepad-plus-plus.org/downloads/", "source": "website" },
+    { "name": "Brave Browser", "url": "https://brave.com/download/", "source": "website" },
+    { "name": "Google Chrome", "url": "https://www.google.com/chrome/", "source": "website" }
+  ],
+  "how_to_add_custom_api": {
+    "step1": "Find official API/source for the software",
+    "step2": "Add case in fetchSoftwareVersions() switch statement",
+    "step3": "Create async function fetchSoftwareNameVersions()",
+    "step4": "Return {name, versions: [{version, date, downloads, html_url}]}",
+    "example_api": "https://nodejs.org/dist/index.json"
+  }
+}

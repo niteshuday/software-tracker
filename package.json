@@ -1,0 +1,23 @@
+{
+  "name": "software-version-tracker",
+  "version": "1.0.0",
+  "description": "Software Version Tracker with server-side caching and background updates",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "software",
+    "versions",
+    "tracker",
+    "caching"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "node-fetch": "^2.6.11"
+  }
+}
